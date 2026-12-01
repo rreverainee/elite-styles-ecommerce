@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,7 +5,7 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>VAEL | Admin Dashboard</title>
+    <title>Elite Styles | Admin Dashboard</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -16,7 +15,7 @@
     <style>
         body {
             font-family: 'DM Sans', sans-serif;
-            background: #F9F6F1;
+            background: #FFF9FB;
             color: #333333;
         }
 
@@ -33,9 +32,9 @@
     <!-- SIDEBAR -->
     <aside class="w-full bg-[#333333] p-7 text-white md:w-64">
 
-        <h1 class="text-3xl font-light tracking-[0.25em]">
-            VAEL
-        </h1>
+        <h1 class="text-3xl font-bold">
+    Elite <span class="text-[#F6B7C8]">Styles</span>
+       </h1>
 
         <p class="mt-2 text-xs tracking-widest text-[#C6B2A0]">
             ADMIN PANEL
@@ -43,34 +42,39 @@
 
         <div class="my-8 border-t border-white/20"></div>
 
-        <nav class="space-y-2">
+        
+<nav class="space-y-2">
 
-            <a href="{{ route('admin.dashboard') }}"
-               class="block rounded-lg bg-[#9B8572] px-4 py-3">
-                Dashboard
-            </a>
+    <!-- Dashboard -->
+    <a href="{{ route('admin.dashboard') }}"
+       class="block rounded-lg bg-[#F6B7C8] px-4 py-3 font-semibold text-[#333333]">
+        Dashboard
+    </a>
 
-            <span class="block px-4 py-3 text-gray-400">
-                Products
-            </span>
+    <!-- Products -->
+    <a href="{{ route('admin.products.index') }}"
+       class="block rounded-lg px-4 py-3 hover:bg-white/10">
+        Products
+    </a>
 
-            <span class="block px-4 py-3 text-gray-400">
-                Inventory
-            </span>
+    <!-- Upcoming Features -->
+    <span class="block px-4 py-3 text-gray-400">
+        Inventory
+    </span>
 
-            <span class="block px-4 py-3 text-gray-400">
-                Orders
-            </span>
+    <span class="block px-4 py-3 text-gray-400">
+        Orders
+    </span>
 
-            <span class="block px-4 py-3 text-gray-400">
-                Customers
-            </span>
+    <span class="block px-4 py-3 text-gray-400">
+        Customers
+    </span>
 
-            <span class="block px-4 py-3 text-gray-400">
-                Sales Reports
-            </span>
+    <span class="block px-4 py-3 text-gray-400">
+        Sales Reports
+    </span>
 
-        </nav>
+</nav>
 
         <form method="POST"
               action="{{ route('logout') }}"
@@ -188,7 +192,7 @@
         </div>
 
         <p class="mt-10 text-center text-xs text-gray-400">
-            VAEL © {{ date('Y') }} — Style Without Boundaries.
+            Elite Styles © {{ date('Y') }} — Admin Management System
         </p>
 
     </main>
