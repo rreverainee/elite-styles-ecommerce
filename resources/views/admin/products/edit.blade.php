@@ -228,8 +228,9 @@
                 Product Variations
             </h3>
 
-            <p class="admin-panel-description">
-                Update sizes, colors and stock quantities.
+ <p class="admin-panel-description">
+                Update sizes and colors. Existing stock quantities are managed in Inventory.
+                <a href="{{ route('admin.inventory.index') }}" class="admin-back-link">Manage Inventory &rarr;</a>
             </p>
 
         </div>
@@ -339,11 +340,17 @@
 
                         <input type="number"
                             name="variations[{{ $index }}][stock_quantity]"
-                            value="{{ $variation['stock_quantity'] ?? '' }}"
+                            value="{{ !empty($variation['id']) ? ($product->variations->find($variation['id'])?->stock_quantity ?? 0) : ($variation['stock_quantity'] ?? '') }}"
                             min="0"
+                            max="2147483647"
                             step="1"
                             required
+                            @if (!empty($variation['id'])) readonly @endif
                             class="admin-input">
+
+                            @if (!empty($variation['id']))
+                            <p class="admin-field-help">Update existing stock in Inventory Management.</p>
+                        @endif
 
                     </div>
 
@@ -404,15 +411,10 @@
 @push('scripts')
 
 <script>
-    let variationIndex = {
-        {
-            count($formVariations)
-        }
-    };
-
-    const variationContainer =
+const variationContainer =
         document.getElementById('variation-container');
 
+    let variationIndex = Number(variationContainer.dataset.nextIndex);
 
     // ADD ANOTHER VARIATION
     document.getElementById('add-variation')

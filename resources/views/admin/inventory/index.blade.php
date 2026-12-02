@@ -333,12 +333,14 @@
             Product Inventory
         </h3>
 
-        <p class="admin-panel-description">
+<p class="admin-panel-description">
 
-            {{ $variations->total() }} matching product variations.
-            Update individual stock quantities below.
-        </p>
+    {{ $variations->total() }} matching product variations.
+    Update individual stock quantities below.
+    If stock changes during editing, review the latest
+    quantity before submitting another update.
 
+</p>
     </div>
 
     <div class="admin-table-wrapper">
@@ -431,19 +433,20 @@
 
                     </td>
 
-                    <!-- STOCK INPUT -->
-                    <td>
+<!-- STOCK INPUT -->
+<td>
 
-                        <input type="number"
-                            id="stock-{{ $variation->id }}"
-                            value="{{ $variation->stock_quantity }}"
-                            min="0"
-                            step="1"
-                            aria-label="Stock quantity for {{ $variation->product->name }}, {{ $variation->size }}, {{ $variation->color }}"
-                            class="admin-input inventory-stock-input">
+    <input type="number"
+        id="stock-{{ $variation->id }}"
+        value="{{ $variation->stock_quantity }}"
+        data-original-stock="{{ $variation->stock_quantity }}"
+        min="0"
+        max="2147483647"
+        step="1"
+        aria-label="Stock quantity for {{ $variation->product->name }}, {{ $variation->size }}, {{ $variation->color }}"
+        class="admin-input inventory-stock-input">
 
-                    </td>
-
+</td>
                     <!-- STOCK STATUS -->
                     <td>
 
@@ -540,12 +543,13 @@
 @push('scripts')
 
 <script>
-    // AJAX STOCK UPDATE
     const updateButtons = document.querySelectorAll('.update-stock');
+
+    let messageTimeout;
 
     updateButtons.forEach(button => {
 
-        button.addEventListener('click', async function() {
+        button.addEventListener('click', async function () {
 
             const id = this.dataset.id;
             const url = this.dataset.url;
@@ -558,15 +562,38 @@
 
             const quantity = Number(stockInput.value);
 
-            // VALIDATE STOCK QUANTITY
+            const originalQuantity = Number(
+                stockInput.dataset.originalStock
+            );
+
+            // VALIDATE NEW STOCK QUANTITY
             if (
                 stockInput.value.trim() === '' ||
                 !Number.isSafeInteger(quantity) ||
-                quantity < 0
+                quantity < 0 ||
+                quantity > 2147483647
             ) {
 
                 showMessage(
                     'Please enter a valid stock quantity.',
+                    false
+                );
+
+                return;
+
+            }
+
+            // VALIDATE ORIGINAL STOCK QUANTITY
+            if (
+                stockInput.dataset.originalStock === undefined ||
+                stockInput.dataset.originalStock.trim() === '' ||
+                !Number.isSafeInteger(originalQuantity) ||
+                originalQuantity < 0 ||
+                originalQuantity > 2147483647
+            ) {
+
+                showMessage(
+                    'Unable to verify original stock. Please refresh the page.',
                     false
                 );
 
@@ -603,7 +630,9 @@
 
                     body: JSON.stringify({
 
-                        stock_quantity: quantity
+                        stock_quantity: quantity,
+
+                        expected_stock_quantity: originalQuantity
 
                     })
 
@@ -623,6 +652,27 @@
 
                 const data = await response.json();
 
+                // HANDLE STOCK CONFLICT
+                if (response.status === 409) {
+
+                    // DISPLAY LATEST DATABASE STOCK
+                    syncStockData(
+                        stockInput,
+                        status,
+                        data
+                    );
+
+                    showMessage(
+                        data.message ||
+                        'Stock has changed. Review the latest quantity before updating again.',
+                        false
+                    );
+
+                    return;
+
+                }
+
+                // HANDLE OTHER SERVER ERRORS
                 if (!response.ok || !data.success) {
 
                     throw new Error(
@@ -631,24 +681,12 @@
 
                 }
 
-                // UPDATE STOCK INPUT
-                stockInput.value = data.stock_quantity;
-
-                // UPDATE STOCK STATUS
-                updateStockStatus(
+                // SYNCHRONIZE UPDATED INVENTORY
+                syncStockData(
+                    stockInput,
                     status,
-                    Number(data.stock_quantity)
+                    data
                 );
-
-                // UPDATE SUMMARY CARDS
-                document.getElementById('total-stock').textContent =
-                    data.total_stock;
-
-                document.getElementById('low-stock').textContent =
-                    data.low_stock;
-
-                document.getElementById('out-of-stock').textContent =
-                    data.out_of_stock;
 
                 // SUCCESS NOTIFICATION
                 showMessage(
@@ -678,6 +716,61 @@
         });
 
     });
+
+
+    // SYNCHRONIZE INVENTORY DATA
+    function syncStockData(stockInput, status, data) {
+
+        const currentStock = Number(data.stock_quantity);
+
+        if (
+            !Number.isSafeInteger(currentStock) ||
+            currentStock < 0
+        ) {
+
+            throw new Error(
+                'Invalid stock response. Please refresh the page.'
+            );
+
+        }
+
+        // UPDATE DISPLAYED STOCK
+        stockInput.value = currentStock;
+
+        // UPDATE ORIGINAL STOCK REFERENCE
+        stockInput.dataset.originalStock = String(
+            currentStock
+        );
+
+        // UPDATE STOCK STATUS
+        updateStockStatus(
+            status,
+            currentStock
+        );
+
+        // UPDATE SUMMARY CARDS
+        if (data.total_stock !== undefined) {
+
+            document.getElementById('total-stock').textContent =
+                data.total_stock;
+
+        }
+
+        if (data.low_stock !== undefined) {
+
+            document.getElementById('low-stock').textContent =
+                data.low_stock;
+
+        }
+
+        if (data.out_of_stock !== undefined) {
+
+            document.getElementById('out-of-stock').textContent =
+                data.out_of_stock;
+
+        }
+
+    }
 
 
     // UPDATE STOCK STATUS
@@ -710,8 +803,6 @@
 
 
     // DISPLAY NOTIFICATION
-    let messageTimeout;
-
     function showMessage(text, success) {
 
         const message =
@@ -719,21 +810,22 @@
 
         message.textContent = text;
 
-        message.className = success ?
-            'inventory-message admin-alert-success' :
-            'inventory-message admin-alert-error';
+        message.className = success
+            ? 'inventory-message admin-alert-success'
+            : 'inventory-message admin-alert-error';
 
         message.hidden = false;
 
         clearTimeout(messageTimeout);
 
-        messageTimeout = setTimeout(function() {
+        messageTimeout = setTimeout(function () {
 
             message.hidden = true;
 
-        }, 4000);
+        }, success ? 4000 : 10000);
 
     }
+
 </script>
 
 @endpush

@@ -4,77 +4,72 @@
 
 @section('content')
 
-    <section class="store-hero">
-        <div class="store-container store-hero-grid">
+<section class="store-hero">
 
-            <div class="store-hero-content">
+    <div class="store-container store-hero-grid">
 
-                <span class="store-eyebrow">
-                    THE EVERYDAY COLLECTION
-                </span>
+        <!-- LEFT SIDE: HERO TEXT -->
+        <div class="store-hero-content">
 
-                <h1>
-                    Wear what feels
-                    <span>like you.</span>
-                </h1>
+            <span class="store-eyebrow">
+                THE EVERYDAY COLLECTION
+            </span>
 
-                <p>
-                    Effortless essentials. Expressive styles.
-                    Endless possibilities. Discover fashion
-                    that fits your personality.
-                </p>
+            <h1>
+                Wear what feels
+                <span>like you.</span>
+            </h1>
 
-                <div class="store-hero-actions">
-                    <a href="#new-arrivals"
-                       class="store-btn store-btn-primary">
-                        Shop New Arrivals
-                        <span>&rarr;</span>
-                    </a>
+            <p>
+                Effortless essentials. Expressive styles.
+                Endless possibilities. Discover fashion
+                that fits your personality.
+            </p>
 
-                    <a href="#collections"
-                       class="store-btn store-btn-outline">
-                        Explore Collections
-                    </a>
-                </div>
+            <div class="store-hero-actions">
 
-                <p class="store-hero-caption">
-                    STYLE WITHOUT BOUNDARIES.
-                </p>
+                <a href="#new-arrivals"
+                   class="store-btn store-btn-primary">
+
+                    Shop New Arrivals
+                    <span>&rarr;</span>
+
+                </a>
+
+                <a href="#collections"
+                   class="store-btn store-btn-outline">
+
+                    Explore Collections
+
+                </a>
 
             </div>
 
-            <div class="store-hero-visual">
+            <p class="store-hero-caption">
+                STYLE WITHOUT BOUNDARIES.
+            </p>
 
-                @php
-                    $featuredProduct = $newArrivals
-                        ->first(fn ($product) => $product->image);
-                @endphp
+        </div>
 
-                @if ($featuredProduct)
+        <!-- RIGHT SIDE: HERO PHOTO -->
+        <div class="store-hero-visual">
 
-                    <img src="{{ asset('storage/' . $featuredProduct->image) }}"
-                         alt="{{ $featuredProduct->name }}"
-                         class="store-hero-image">
+            <img src="{{ asset('images/hero-fashion.jpg') }}"
+                 alt="Elite Styles Everyday Collection"
+                 class="store-hero-image"
+                 fetchpriority="high">
 
-                @else
-
-                    <div class="store-hero-placeholder">
-                        <span>elite<span>styles.</span></span>
-                        <p>Your style. Your rules.</p>
-                    </div>
-
-                @endif
-
-                <div class="store-hero-label">
-                    EVERYDAY ESSENTIALS
-                </div>
-
+            <div class="store-hero-label">
+                EVERYDAY ESSENTIALS
             </div>
 
         </div>
-    </section>
 
+    </div>
+
+</section>
     <section class="store-benefits">
+
         <div class="store-container store-benefits-grid">
 
             <span>Express Your Style</span>
@@ -83,78 +78,79 @@
             <span>Fashion Without Boundaries</span>
 
         </div>
+
     </section>
 
-    <section id="collections" class="store-section">
-        <div class="store-container">
+<section id="collections" class="store-section">
 
-            <div class="store-section-heading">
+    <div class="store-container">
 
-                <span class="store-eyebrow">
-                    FIND YOUR FAVORITES
-                </span>
+        <div class="store-section-heading">
 
-                <h2>Shop by Category</h2>
+            <span class="store-eyebrow">
+                FIND YOUR FAVORITES
+            </span>
 
-                <p>
-                    Discover pieces that match your everyday style.
-                </p>
+            <h2>Shop by Category</h2>
 
-            </div>
+            <p>
+                Discover pieces that match your everyday style.
+            </p>
 
-            <div class="store-category-grid">
+        </div>
 
-                @forelse ($categories as $category)
+        <div class="store-category-grid">
 
-                    @php
-                        $categoryProduct = $newArrivals
-                            ->first(fn ($product) =>
-                                $product->category_id == $category->id
-                                && $product->image
-                            );
-                    @endphp
+            @forelse ($categories as $category)
 
-                    <a href="{{ Route::has('shop.index')
-                        ? route('shop.index', ['category' => $category->id])
-                        : '#new-arrivals' }}"
-                       class="store-category-card">
+                @php
+                    $coverPath = 'images/collections/'
+                        . \Illuminate\Support\Str::slug($category->name)
+                        . '.jpg';
+                @endphp
 
-                        @if ($categoryProduct)
+                <a href="{{ route('shop.index', ['category' => $category->id]) }}"
+                   class="store-category-card">
 
-                            <img src="{{ asset('storage/' . $categoryProduct->image) }}"
-                                 alt="{{ $category->name }}"
-                                 loading="lazy">
+                    @if (file_exists(public_path($coverPath)))
 
-                        @else
+                        <img src="{{ asset($coverPath) }}"
+                             alt="{{ $category->name }} Collection"
+                             loading="lazy">
 
-                            <div class="store-category-placeholder">
-                                <span>{{ $category->name }}</span>
-                            </div>
+                    @else
 
-                        @endif
+                        <div class="store-category-placeholder">
 
-                        <div class="store-category-info">
-
-                            <h3>{{ $category->name }}</h3>
-
-                            <span>&rarr;</span>
+                            <span>{{ $category->name }}</span>
 
                         </div>
 
-                    </a>
+                    @endif
 
-                @empty
+                    <div class="store-category-info">
 
-                    <p class="store-empty">
-                        Collections are coming soon.
-                    </p>
+                        <h3>{{ $category->name }}</h3>
 
-                @endforelse
+                        <span>&rarr;</span>
 
-            </div>
+                    </div>
+
+                </a>
+
+            @empty
+
+                <p class="store-empty">
+                    Collections are coming soon.
+                </p>
+
+            @endforelse
 
         </div>
-    </section>
+
+    </div>
+
+</section>
 
     <section id="new-arrivals"
              class="store-section store-arrivals">
@@ -177,16 +173,12 @@
 
                 </div>
 
-                @if (Route::has('shop.index'))
+                <a href="{{ route('shop.index') }}"
+                   class="store-view-all">
 
-                    <a href="{{ route('shop.index') }}"
-                       class="store-view-all">
+                    View All Products &rarr;
 
-                        View All Products &rarr;
-
-                    </a>
-
-                @endif
+                </a>
 
             </div>
 
@@ -194,77 +186,9 @@
 
                 @forelse ($newArrivals as $product)
 
-                    <article class="store-product-card">
-
-                        <div class="store-product-image-wrap">
-
-                            @if ($product->image)
-
-                                <img src="{{ asset('storage/' . $product->image) }}"
-                                     alt="{{ $product->name }}"
-                                     class="store-product-image"
-                                     loading="lazy">
-
-                            @else
-
-                                <div class="store-product-placeholder">
-                                    No Image Available
-                                </div>
-
-                            @endif
-
-                            <span class="store-product-badge">
-                                NEW
-                            </span>
-
-                        </div>
-
-                        <div class="store-product-info">
-
-                            <p class="store-product-category">
-                                {{ $product->category->name ?? 'Clothing' }}
-                            </p>
-
-                            <h3 class="store-product-name">
-                                {{ $product->name }}
-                            </h3>
-
-                            <p class="store-product-price">
-                                ₱{{ number_format($product->price, 2) }}
-                            </p>
-
-                            <div class="store-product-colors">
-
-                                @foreach ($product->variations->unique('color_code') as $variation)
-
-                                    <span class="store-color-swatch"
-                                          style="background-color: {{ $variation->color_code ?? '#D1D5DB' }}"
-                                          title="{{ $variation->color }}"
-                                          aria-label="{{ $variation->color }}">
-
-                                    </span>
-
-                                @endforeach
-
-                            </div>
-
-                            @if ($product->variations->sum('stock_quantity') > 0)
-
-                                <span class="store-stock-available">
-                                    In Stock
-                                </span>
-
-                            @else
-
-                                <span class="store-stock-unavailable">
-                                    Out of Stock
-                                </span>
-
-                            @endif
-
-                        </div>
-
-                    </article>
+                    @include('storefront.partials.product-card', [
+                        'product' => $product
+                    ])
 
                 @empty
 

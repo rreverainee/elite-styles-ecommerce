@@ -45,10 +45,12 @@
                 <svg viewBox="0 0 24 24" fill="none"
                      stroke="currentColor" stroke-width="1.7"
                      stroke-linecap="round" stroke-linejoin="round">
+
                     <rect x="3" y="3" width="7" height="7" rx="1"/>
                     <rect x="14" y="3" width="7" height="7" rx="1"/>
                     <rect x="3" y="14" width="7" height="7" rx="1"/>
                     <rect x="14" y="14" width="7" height="7" rx="1"/>
+
                 </svg>
 
                 Dashboard
@@ -62,8 +64,10 @@
                 <svg viewBox="0 0 24 24" fill="none"
                      stroke="currentColor" stroke-width="1.7"
                      stroke-linecap="round" stroke-linejoin="round">
+
                     <path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3"/>
                     <path d="M8 3a4 4 0 0 0 8 0"/>
+
                 </svg>
 
                 Products
@@ -77,8 +81,10 @@
                 <svg viewBox="0 0 24 24" fill="none"
                      stroke="currentColor" stroke-width="1.7"
                      stroke-linecap="round" stroke-linejoin="round">
+
                     <path d="m12 3 9 5v8l-9 5-9-5V8l9-5Z"/>
                     <path d="m3 8 9 5 9-5M12 13v8M7.5 5.5l9 5"/>
+
                 </svg>
 
                 Inventory
@@ -86,53 +92,55 @@
             </a>
 
             <!-- ORDERS -->
-            <span class="admin-nav-link disabled"
-                  aria-disabled="true"
-                  title="Coming soon">
+            <a href="{{ route('admin.orders.index') }}"
+               class="admin-nav-link {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}">
 
                 <svg viewBox="0 0 24 24" fill="none"
                      stroke="currentColor" stroke-width="1.7"
                      stroke-linecap="round" stroke-linejoin="round">
+
                     <path d="M5 8h14l1 13H4L5 8Z"/>
                     <path d="M9 9V6a3 3 0 0 1 6 0v3"/>
+
                 </svg>
 
                 Orders
 
-            </span>
+            </a>
 
             <!-- CUSTOMERS -->
-            <span class="admin-nav-link disabled"
-                  aria-disabled="true"
-                  title="Coming soon">
+            <a href="{{ route('admin.customers.index') }}"
+               class="admin-nav-link {{ request()->routeIs('admin.customers.*') ? 'active' : '' }}">
 
                 <svg viewBox="0 0 24 24" fill="none"
                      stroke="currentColor" stroke-width="1.7"
                      stroke-linecap="round" stroke-linejoin="round">
+
                     <circle cx="9" cy="7" r="4"/>
                     <path d="M2 21v-3a7 7 0 0 1 14 0v3"/>
                     <path d="M17 4a4 4 0 0 1 0 8M18 15a5 5 0 0 1 4 5"/>
+
                 </svg>
 
                 Customers
 
-            </span>
+            </a>
 
-            <!-- SALES REPORTS -->
-            <span class="admin-nav-link disabled"
-                  aria-disabled="true"
-                  title="Coming soon">
+<!-- SALES REPORTS -->
+<a href="{{ route('admin.sales.index') }}"
+   class="admin-nav-link {{ request()->routeIs('admin.sales.*') ? 'active' : '' }}">
 
-                <svg viewBox="0 0 24 24" fill="none"
-                     stroke="currentColor" stroke-width="1.7"
-                     stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M3 3v18h18M8 16v-5M13 16V7M18 16V4"/>
-                </svg>
+    <svg viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="1.7"
+         stroke-linecap="round" stroke-linejoin="round">
 
-                Sales Reports
+        <path d="M3 3v18h18M8 16v-5M13 16V7M18 16V4"/>
 
-            </span>
+    </svg>
 
+    Sales Reports
+
+</a>
         </nav>
 
         <!-- LOGOUT -->
@@ -147,8 +155,10 @@
                     <svg viewBox="0 0 24 24" fill="none"
                          stroke="currentColor" stroke-width="1.7"
                          stroke-linecap="round" stroke-linejoin="round">
+
                         <path d="M10 17l5-5-5-5M15 12H3"/>
                         <path d="M13 3h7a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-7"/>
+
                     </svg>
 
                     Logout

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\OrderItem;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -11,9 +12,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ProductController extends Controller
 {
+    private const ACTIVE_ORDER_STATUSES = [
+        'pending',
+        'confirmed',
+        'processing',
+        'shipped',
+    ];
+
     // DISPLAY ALL PRODUCTS
     public function index()
     {
@@ -51,26 +60,32 @@ class ProductController extends Controller
                 'regex:/^#[0-9A-Fa-f]{6}$/',
             ],
 
-            'variations.*.stock_quantity' => 'required|integer|min:0',
+            'variations.*.stock_quantity' => 'required|integer|min:0|max:2147483647',
         ]);
 
         $imagePath = null;
 
-        // UPLOAD PRODUCT IMAGE
         if ($request->hasFile('image')) {
+
             $imagePath = $request->file('image')
                 ->store('products', 'public');
+
         }
 
         try {
 
-            DB::transaction(function () use ($validated, $imagePath) {
+            DB::transaction(function () use (
+                $validated,
+                $imagePath
+            ) {
 
                 $product = Product::create([
                     'category_id' => $validated['category_id'],
                     'name' => $validated['name'],
+
                     'slug' => Str::slug($validated['name'])
                         . '-' . Str::lower(Str::random(6)),
+
                     'description' => $validated['description'] ?? null,
                     'price' => $validated['price'],
                     'image' => $imagePath,
@@ -90,13 +105,14 @@ class ProductController extends Controller
 
                 }
 
-            });
+            }, 5);
 
         } catch (\Throwable $exception) {
 
-            // REMOVE UPLOADED IMAGE IF DATABASE SAVE FAILS
             if ($imagePath) {
+
                 Storage::disk('public')->delete($imagePath);
+
             }
 
             throw $exception;
@@ -141,11 +157,11 @@ class ProductController extends Controller
 
             'variations' => 'required|array|min:1',
 
-            // VALIDATE EXISTING VARIATION IDs
             'variations.*.id' => [
                 'nullable',
                 'integer',
                 'distinct',
+
                 Rule::exists('product_variations', 'id')
                     ->where('product_id', $product->id),
             ],
@@ -158,38 +174,69 @@ class ProductController extends Controller
                 'regex:/^#[0-9A-Fa-f]{6}$/',
             ],
 
-            'variations.*.stock_quantity' => 'required|integer|min:0',
+            'variations.*.stock_quantity' => 'required|integer|min:0|max:2147483647',
         ]);
 
-        $oldImagePath = $product->image;
-        $imagePath = $oldImagePath;
+        $newImagePath = null;
 
-        // UPLOAD NEW IMAGE IF PROVIDED
         if ($request->hasFile('image')) {
 
-            $imagePath = $request->file('image')
+            $newImagePath = $request->file('image')
                 ->store('products', 'public');
 
         }
 
         try {
 
-            DB::transaction(function () use (
+            $oldImagePath = DB::transaction(function () use (
                 $validated,
-                $imagePath,
+                $newImagePath,
                 $product
             ) {
 
-                // UPDATE PRODUCT INFORMATION
-                $product->update([
-                    'category_id' => $validated['category_id'],
-                    'name' => $validated['name'],
-                    'description' => $validated['description'] ?? null,
-                    'price' => $validated['price'],
-                    'image' => $imagePath,
-                ]);
+                // LOCK EXISTING VARIATIONS
+                $existingVariations = $product->variations()
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
 
-                // TRACK VARIATIONS THAT SHOULD BE RETAINED
+                // LOCK PRODUCT RECORD
+                $lockedProduct = Product::whereKey($product->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                // READ CURRENT VARIATIONS AFTER PRODUCT LOCK
+                $existingVariations = $lockedProduct->variations()
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
+
+                $oldImagePath = $lockedProduct->image;
+
+                // IDENTIFY VARIATIONS WITH ACTIVE ORDERS
+                $protectedVariationIds = OrderItem::whereIn(
+                    'product_variation_id',
+                    $existingVariations->keys()
+                )
+                    ->whereHas('order', function ($query) {
+
+                        $query->whereIn(
+                            'status',
+                            self::ACTIVE_ORDER_STATUSES
+                        );
+
+                    })
+                    ->pluck('product_variation_id')
+                    ->unique()
+                    ->all();
+
+                $protectedVariationIds = array_map(
+                    'intval',
+                    $protectedVariationIds
+                );
+
                 $retainedVariationIds = [];
 
                 foreach ($validated['variations'] as $variation) {
@@ -203,9 +250,42 @@ class ProductController extends Controller
 
                     if (!empty($variation['id'])) {
 
-                        // UPDATE EXISTING VARIATION
-                        $existingVariation = $product->variations()
-                            ->findOrFail($variation['id']);
+                        $existingVariation = $existingVariations->get(
+                            (int) $variation['id']
+                        );
+
+                        if (!$existingVariation) {
+
+                            throw ValidationException::withMessages([
+                                'variations' => 'A product variation has changed. Please reload the edit page.',
+                            ]);
+
+                        }
+
+                        $isProtected = in_array(
+                            (int) $existingVariation->id,
+                            $protectedVariationIds,
+                            true
+                        );
+
+                        $identityChanged =
+                            $existingVariation->size !== $variation['size'] ||
+                            $existingVariation->color !== $variation['color'] ||
+                            strtolower((string) $existingVariation->color_code)
+                                !== strtolower($variation['color_code']);
+
+                        // PROTECT PURCHASED VARIATION IDENTITY
+                        if ($isProtected && $identityChanged) {
+
+                            throw ValidationException::withMessages([
+                                'variations' =>
+                                    'Cannot change the size or color of a variation with active orders.',
+                            ]);
+
+                        }
+
+                        // EXISTING STOCK IS MANAGED IN INVENTORY ONLY
+                        unset($variationData['stock_quantity']);
 
                         $existingVariation->update($variationData);
 
@@ -214,8 +294,8 @@ class ProductController extends Controller
 
                     } else {
 
-                        // CREATE NEW VARIATION
-                        $newVariation = $product->variations()
+                        // NEW VARIATIONS CAN HAVE INITIAL STOCK
+                        $newVariation = $lockedProduct->variations()
                             ->create($variationData);
 
                         $retainedVariationIds[] =
@@ -225,23 +305,55 @@ class ProductController extends Controller
 
                 }
 
-                // DELETE ONLY REMOVED VARIATIONS
-                $product->variations()
-                    ->whereNotIn('id', $retainedVariationIds)
-                    ->delete();
+                // CHECK REMOVED VARIATIONS
+                $removedVariationIds = $existingVariations
+                    ->keys()
+                    ->diff($retainedVariationIds)
+                    ->all();
 
-            });
+                $protectedRemovedIds = array_intersect(
+                    $removedVariationIds,
+                    $protectedVariationIds
+                );
+
+                if (!empty($protectedRemovedIds)) {
+
+                    throw ValidationException::withMessages([
+                        'variations' =>
+                            'Cannot remove a variation that has active customer orders.',
+                    ]);
+
+                }
+
+                // DELETE ONLY ALLOWED VARIATIONS
+                if (!empty($removedVariationIds)) {
+
+                    $lockedProduct->variations()
+                        ->whereIn('id', $removedVariationIds)
+                        ->delete();
+
+                }
+
+                // UPDATE PRODUCT INFORMATION
+                $lockedProduct->update([
+                    'category_id' => $validated['category_id'],
+                    'name' => $validated['name'],
+                    'description' => $validated['description'] ?? null,
+                    'price' => $validated['price'],
+
+                    'image' => $newImagePath
+                        ?? $lockedProduct->image,
+                ]);
+
+                return $oldImagePath;
+
+            }, 5);
 
         } catch (\Throwable $exception) {
 
-            // REMOVE NEW IMAGE IF DATABASE UPDATE FAILS
-            if (
-                $request->hasFile('image') &&
-                $imagePath &&
-                $imagePath !== $oldImagePath
-            ) {
+            if ($newImagePath) {
 
-                Storage::disk('public')->delete($imagePath);
+                Storage::disk('public')->delete($newImagePath);
 
             }
 
@@ -249,14 +361,14 @@ class ProductController extends Controller
 
         }
 
-        // DELETE OLD IMAGE AFTER SUCCESSFUL UPDATE
+        // PRESERVE IMAGES USED BY HISTORICAL ORDERS
         if (
-            $request->hasFile('image') &&
+            $newImagePath &&
             $oldImagePath &&
-            $oldImagePath !== $imagePath
+            $oldImagePath !== $newImagePath
         ) {
 
-            Storage::disk('public')->delete($oldImagePath);
+            $this->deleteImageIfUnused($oldImagePath);
 
         }
 
@@ -268,24 +380,101 @@ class ProductController extends Controller
     // DELETE PRODUCT
     public function destroy(Product $product)
     {
-        $imagePath = $product->image;
+        $imagePath = DB::transaction(function () use ($product) {
 
-        DB::transaction(function () use ($product) {
+            // LOCK VARIATIONS FIRST
+            $product->variations()
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-            $product->variations()->delete();
+            // LOCK PRODUCT
+            $lockedProduct = Product::whereKey($product->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            $product->delete();
+            $variations = $lockedProduct->variations()
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-        });
+            // CHECK ACTIVE ORDERS
+            $hasActiveOrders = OrderItem::where(function ($query) use (
+                $lockedProduct,
+                $variations
+            ) {
 
+                $query->where(
+                    'product_id',
+                    $lockedProduct->id
+                )->orWhereIn(
+                    'product_variation_id',
+                    $variations->pluck('id')
+                );
+
+            })
+                ->whereHas('order', function ($query) {
+
+                    $query->whereIn(
+                        'status',
+                        self::ACTIVE_ORDER_STATUSES
+                    );
+
+                })
+                ->exists();
+
+            if ($hasActiveOrders) {
+
+                throw ValidationException::withMessages([
+                    'product' =>
+                        'Cannot delete this product because it has active customer orders.',
+                ]);
+
+            }
+
+            $imagePath = $lockedProduct->image;
+
+            $lockedProduct->variations()->delete();
+
+            $lockedProduct->delete();
+
+            return $imagePath;
+
+        }, 5);
+
+        // DELETE IMAGE ONLY IF NO RECORD STILL USES IT
         if ($imagePath) {
 
-            Storage::disk('public')->delete($imagePath);
+            $this->deleteImageIfUnused($imagePath);
 
         }
 
         return redirect()
             ->route('admin.products.index')
             ->with('success', 'Product deleted successfully!');
+    }
+
+    // PROTECT HISTORICAL ORDER IMAGES
+    private function deleteImageIfUnused(?string $imagePath): void
+    {
+        if (!$imagePath) {
+            return;
+        }
+
+        $usedByProduct = Product::where(
+            'image',
+            $imagePath
+        )->exists();
+
+        $usedByOrder = OrderItem::where(
+            'product_image',
+            $imagePath
+        )->exists();
+
+        if (!$usedByProduct && !$usedByOrder) {
+
+            Storage::disk('public')->delete($imagePath);
+
+        }
     }
 }

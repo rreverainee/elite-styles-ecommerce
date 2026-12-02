@@ -1,47 +1,218 @@
 <x-guest-layout>
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
 
-    <form method="POST" action="{{ route('login') }}">
+    <!-- LOGIN HEADING -->
+    <div class="elite-login-heading">
+
+        <span class="elite-login-eyebrow">
+            YOUR STYLE STARTS HERE
+        </span>
+
+        <h2>Welcome back.</h2>
+
+        <p>Sign in to your Elite Styles account.</p>
+
+    </div>
+
+    <!-- SESSION STATUS -->
+    <x-auth-session-status
+        class="mb-4"
+        :status="session('status')" />
+
+    <!-- LOGIN FORM -->
+    <form method="POST"
+          action="{{ route('login') }}"
+          class="elite-login-form">
+
         @csrf
 
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
+        <!-- EMAIL ADDRESS -->
+        <div class="elite-login-field">
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="current-password" />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
-
-        <!-- Remember Me -->
-        <div class="block mt-4">
-            <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" name="remember">
-                <span class="ms-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
+            <label for="email">
+                Email Address
             </label>
+
+            <input id="email"
+                   type="email"
+                   name="email"
+                   value="{{ old('email') }}"
+                   placeholder="Enter your email address"
+                   autocomplete="username"
+                   required
+                   autofocus>
+
+            <x-input-error
+                :messages="$errors->get('email')"
+                class="mt-2" />
+
         </div>
 
-        <div class="flex items-center justify-end mt-4">
+        <!-- PASSWORD -->
+        <div class="elite-login-field">
+
+            <label for="password">
+                Password
+            </label>
+
+            <div class="elite-password-wrapper"
+                 x-data="{ visible: false }">
+
+                <input id="password"
+                       :type="visible ? 'text' : 'password'"
+                       type="password"
+                       name="password"
+                       placeholder="Enter your password"
+                       autocomplete="current-password"
+                       required>
+
+                <button type="button"
+                        class="elite-password-toggle"
+                        @click="visible = !visible"
+                        :aria-label="visible ? 'Hide password' : 'Show password'">
+
+                    <!-- SHOW PASSWORD -->
+                    <svg x-show="!visible"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.7"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+
+                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+
+                        <circle cx="12"
+                                cy="12"
+                                r="3"/>
+
+                    </svg>
+
+                    <!-- HIDE PASSWORD -->
+                    <svg x-show="visible"
+                         style="display: none;"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.7"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+
+                        <path d="m3 3 18 18"/>
+
+                        <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
+
+                        <path d="M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2 2.9"/>
+
+                        <path d="M6.2 6.2C3.4 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 5.1-1.4"/>
+
+                    </svg>
+
+                </button>
+
+            </div>
+
+            <x-input-error
+                :messages="$errors->get('password')"
+                class="mt-2" />
+
+        </div>
+
+        <!-- REMEMBER ME AND FORGOT PASSWORD -->
+        <div class="elite-login-options">
+
+            <label for="remember_me"
+                   class="elite-remember-label">
+
+                <input id="remember_me"
+                       type="checkbox"
+                       name="remember"
+                       value="1"
+                       @checked(old('remember'))>
+
+                <span>Remember me</span>
+
+            </label>
+
             @if (Route::has('password.request'))
-                <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('password.request') }}">
-                    {{ __('Forgot your password?') }}
+
+                <a href="{{ route('password.request') }}"
+                   class="elite-forgot-link">
+
+                    Forgot password?
+
                 </a>
+
             @endif
 
-            <x-primary-button class="ms-3">
-                {{ __('Log in') }}
-            </x-primary-button>
         </div>
+
+        <!-- SIGN IN BUTTON -->
+        <button type="submit"
+                class="elite-login-submit">
+
+            <span>Sign In</span>
+
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round">
+
+                <path d="M5 12h14M13 6l6 6-6 6"/>
+
+            </svg>
+
+        </button>
+
     </form>
+
+    <!-- REGISTER LINK -->
+    @if (Route::has('register'))
+
+        <div class="elite-login-divider">
+
+            <span></span>
+
+            <p>NEW TO ELITE STYLES?</p>
+
+            <span></span>
+
+        </div>
+
+        <a href="{{ route('register') }}"
+           class="elite-register-link">
+
+            Create an Account
+
+        </a>
+
+    @endif
+
+    <!-- SECURITY NOTE -->
+    <div class="elite-login-security">
+
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.6"
+             stroke-linecap="round"
+             stroke-linejoin="round">
+
+            <rect x="5"
+                  y="10"
+                  width="14"
+                  height="11"
+                  rx="2"/>
+
+            <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+
+        </svg>
+
+        <span>
+            Your account information is protected.
+        </span>
+
+    </div>
+
 </x-guest-layout>

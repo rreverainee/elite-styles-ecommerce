@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\ProductVariation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class InventoryController extends Controller
 {
@@ -87,11 +88,13 @@ class InventoryController extends Controller
         $totalStock = ProductVariation::sum('stock_quantity');
 
         $lowStock = ProductVariation::whereBetween(
-            'stock_quantity', [1, 5]
+            'stock_quantity',
+            [1, 5]
         )->count();
 
         $outOfStock = ProductVariation::where(
-            'stock_quantity', 0
+            'stock_quantity',
+            0
         )->count();
 
         return view('admin.inventory.index', compact(
@@ -103,36 +106,86 @@ class InventoryController extends Controller
         ));
     }
 
-    // UPDATE STOCK USING AJAX
+    // SECURE AJAX STOCK UPDATE
     public function updateStock(
         Request $request,
         ProductVariation $variation
     ) {
         $validated = $request->validate([
-            'stock_quantity' => 'required|integer|min:0',
+            'stock_quantity' =>
+                'required|integer|min:0|max:2147483647',
+
+            'expected_stock_quantity' =>
+                'required|integer|min:0|max:2147483647',
         ]);
 
-        $variation->update([
-            'stock_quantity' => $validated['stock_quantity'],
-        ]);
+        $result = DB::transaction(function () use (
+            $variation,
+            $validated
+        ) {
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Stock updated successfully!',
+            // LOCK THE CURRENT STOCK RECORD
+            $lockedVariation = ProductVariation::whereKey(
+                $variation->id
+            )
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            'stock_quantity' => $variation->stock_quantity,
+            $currentStock = (int) $lockedVariation->stock_quantity;
 
-            'total_stock' => ProductVariation::sum(
-                'stock_quantity'
-            ),
+            $expectedStock = (int) $validated[
+                'expected_stock_quantity'
+            ];
 
-            'low_stock' => ProductVariation::whereBetween(
-                'stock_quantity', [1, 5]
-            )->count(),
+            // PREVENT STALE STOCK OVERWRITES
+            if ($currentStock !== $expectedStock) {
 
-            'out_of_stock' => ProductVariation::where(
-                'stock_quantity', 0
-            )->count(),
-        ]);
+                return [
+                    'success' => false,
+
+                    'message' =>
+                        'Stock has changed since you opened this page. Please review the latest stock quantity before updating.',
+
+                    'stock_quantity' => $currentStock,
+                ];
+
+            }
+
+            // UPDATE ONLY WHEN ORIGINAL STOCK STILL MATCHES
+            $lockedVariation->update([
+                'stock_quantity' =>
+                    $validated['stock_quantity'],
+            ]);
+
+            return [
+                'success' => true,
+
+                'message' => 'Stock updated successfully!',
+
+                'stock_quantity' =>
+                    (int) $lockedVariation->stock_quantity,
+            ];
+
+        }, 5);
+
+        // RETURN LATEST INVENTORY SUMMARY
+        $result['total_stock'] = ProductVariation::sum(
+            'stock_quantity'
+        );
+
+        $result['low_stock'] = ProductVariation::whereBetween(
+            'stock_quantity',
+            [1, 5]
+        )->count();
+
+        $result['out_of_stock'] = ProductVariation::where(
+            'stock_quantity',
+            0
+        )->count();
+
+        return response()->json(
+            $result,
+            $result['success'] ? 200 : 409
+        );
     }
 }
