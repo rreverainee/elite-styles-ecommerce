@@ -6,23 +6,25 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
-    // Display all products
+    // DISPLAY ALL PRODUCTS
     public function index()
     {
-        $products = Product::with('category')
+        $products = Product::with(['category', 'variations'])
             ->latest()
             ->paginate(10);
 
         return view('admin.products.index', compact('products'));
     }
 
-    // Show the Add Product form
+    // SHOW ADD PRODUCT FORM
     public function create()
     {
         $categories = Category::orderBy('name')->get();
@@ -30,7 +32,7 @@ class ProductController extends Controller
         return view('admin.products.create', compact('categories'));
     }
 
-    // Save a new product
+    // SAVE NEW PRODUCT
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -43,45 +45,70 @@ class ProductController extends Controller
             'variations' => 'required|array|min:1',
             'variations.*.size' => 'required|string|max:50',
             'variations.*.color' => 'required|string|max:50',
+
             'variations.*.color_code' => [
                 'required',
                 'regex:/^#[0-9A-Fa-f]{6}$/',
-],
+            ],
+
             'variations.*.stock_quantity' => 'required|integer|min:0',
         ]);
 
         $imagePath = null;
 
-        // Upload the image if provided
+        // UPLOAD PRODUCT IMAGE
         if ($request->hasFile('image')) {
             $imagePath = $request->file('image')
                 ->store('products', 'public');
         }
 
-        // Save product and variations together
-        DB::transaction(function () use ($validated, $imagePath) {
+        try {
 
-            $product = Product::create([
-                'category_id' => $validated['category_id'],
-                'name' => $validated['name'],
-                'slug' => Str::slug($validated['name']) . '-' . Str::lower(Str::random(6)),
-                'description' => $validated['description'] ?? null,
-                'price' => $validated['price'],
-                'image' => $imagePath,
-                'is_active' => true,
-            ]);
+            DB::transaction(function () use ($validated, $imagePath) {
 
-            foreach ($validated['variations'] as $variation) {
-                $product->variations()->create($variation);
+                $product = Product::create([
+                    'category_id' => $validated['category_id'],
+                    'name' => $validated['name'],
+                    'slug' => Str::slug($validated['name'])
+                        . '-' . Str::lower(Str::random(6)),
+                    'description' => $validated['description'] ?? null,
+                    'price' => $validated['price'],
+                    'image' => $imagePath,
+                    'is_active' => true,
+                ]);
+
+                foreach ($validated['variations'] as $variation) {
+
+                    $product->variations()->create(
+                        Arr::only($variation, [
+                            'size',
+                            'color',
+                            'color_code',
+                            'stock_quantity',
+                        ])
+                    );
+
+                }
+
+            });
+
+        } catch (\Throwable $exception) {
+
+            // REMOVE UPLOADED IMAGE IF DATABASE SAVE FAILS
+            if ($imagePath) {
+                Storage::disk('public')->delete($imagePath);
             }
-        });
+
+            throw $exception;
+
+        }
 
         return redirect()
             ->route('admin.products.index')
             ->with('success', 'Product added successfully!');
     }
 
-    // Show a single product
+    // SHOW PRODUCT DETAILS
     public function show(Product $product)
     {
         $product->load(['category', 'variations']);
@@ -89,17 +116,20 @@ class ProductController extends Controller
         return view('admin.products.show', compact('product'));
     }
 
-    // Show the Edit Product form
+    // SHOW EDIT PRODUCT FORM
     public function edit(Product $product)
     {
         $categories = Category::orderBy('name')->get();
 
         $product->load('variations');
 
-        return view('admin.products.edit', compact('product', 'categories'));
+        return view('admin.products.edit', compact(
+            'product',
+            'categories'
+        ));
     }
 
-    // Update an existing product
+    // UPDATE EXISTING PRODUCT
     public function update(Request $request, Product $product)
     {
         $validated = $request->validate([
@@ -110,47 +140,124 @@ class ProductController extends Controller
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
 
             'variations' => 'required|array|min:1',
+
+            // VALIDATE EXISTING VARIATION IDs
+            'variations.*.id' => [
+                'nullable',
+                'integer',
+                'distinct',
+                Rule::exists('product_variations', 'id')
+                    ->where('product_id', $product->id),
+            ],
+
             'variations.*.size' => 'required|string|max:50',
             'variations.*.color' => 'required|string|max:50',
+
             'variations.*.color_code' => [
-                 'required',
-                 'regex:/^#[0-9A-Fa-f]{6}$/',
-],
+                'required',
+                'regex:/^#[0-9A-Fa-f]{6}$/',
+            ],
+
             'variations.*.stock_quantity' => 'required|integer|min:0',
         ]);
 
         $oldImagePath = $product->image;
         $imagePath = $oldImagePath;
 
-        // Upload a new image if provided
+        // UPLOAD NEW IMAGE IF PROVIDED
         if ($request->hasFile('image')) {
+
             $imagePath = $request->file('image')
                 ->store('products', 'public');
+
         }
 
-        // Update product and variations together
-        DB::transaction(function () use ($validated, $imagePath, $product) {
+        try {
 
-            $product->update([
-                'category_id' => $validated['category_id'],
-                'name' => $validated['name'],
-                'slug' => Str::slug($validated['name']) . '-' . Str::lower(Str::random(6)),
-                'description' => $validated['description'] ?? null,
-                'price' => $validated['price'],
-                'image' => $imagePath,
-            ]);
+            DB::transaction(function () use (
+                $validated,
+                $imagePath,
+                $product
+            ) {
 
-            // Replace existing variations
-            $product->variations()->delete();
+                // UPDATE PRODUCT INFORMATION
+                $product->update([
+                    'category_id' => $validated['category_id'],
+                    'name' => $validated['name'],
+                    'description' => $validated['description'] ?? null,
+                    'price' => $validated['price'],
+                    'image' => $imagePath,
+                ]);
 
-            foreach ($validated['variations'] as $variation) {
-                $product->variations()->create($variation);
+                // TRACK VARIATIONS THAT SHOULD BE RETAINED
+                $retainedVariationIds = [];
+
+                foreach ($validated['variations'] as $variation) {
+
+                    $variationData = Arr::only($variation, [
+                        'size',
+                        'color',
+                        'color_code',
+                        'stock_quantity',
+                    ]);
+
+                    if (!empty($variation['id'])) {
+
+                        // UPDATE EXISTING VARIATION
+                        $existingVariation = $product->variations()
+                            ->findOrFail($variation['id']);
+
+                        $existingVariation->update($variationData);
+
+                        $retainedVariationIds[] =
+                            $existingVariation->id;
+
+                    } else {
+
+                        // CREATE NEW VARIATION
+                        $newVariation = $product->variations()
+                            ->create($variationData);
+
+                        $retainedVariationIds[] =
+                            $newVariation->id;
+
+                    }
+
+                }
+
+                // DELETE ONLY REMOVED VARIATIONS
+                $product->variations()
+                    ->whereNotIn('id', $retainedVariationIds)
+                    ->delete();
+
+            });
+
+        } catch (\Throwable $exception) {
+
+            // REMOVE NEW IMAGE IF DATABASE UPDATE FAILS
+            if (
+                $request->hasFile('image') &&
+                $imagePath &&
+                $imagePath !== $oldImagePath
+            ) {
+
+                Storage::disk('public')->delete($imagePath);
+
             }
-        });
 
-        // Delete the old image only after a successful update
-        if ($request->hasFile('image') && $oldImagePath) {
+            throw $exception;
+
+        }
+
+        // DELETE OLD IMAGE AFTER SUCCESSFUL UPDATE
+        if (
+            $request->hasFile('image') &&
+            $oldImagePath &&
+            $oldImagePath !== $imagePath
+        ) {
+
             Storage::disk('public')->delete($oldImagePath);
+
         }
 
         return redirect()
@@ -158,18 +265,23 @@ class ProductController extends Controller
             ->with('success', 'Product updated successfully!');
     }
 
-    // Delete a product
+    // DELETE PRODUCT
     public function destroy(Product $product)
     {
         $imagePath = $product->image;
 
         DB::transaction(function () use ($product) {
+
             $product->variations()->delete();
+
             $product->delete();
+
         });
 
         if ($imagePath) {
+
             Storage::disk('public')->delete($imagePath);
+
         }
 
         return redirect()

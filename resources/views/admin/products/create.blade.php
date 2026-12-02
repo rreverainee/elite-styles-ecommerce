@@ -1,317 +1,595 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Add Product | Elite Styles</title>
+@extends('layouts.admin')
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
+@section('title', 'Add Product')
 
-<body class="min-h-screen bg-[#FFF9FB] text-[#333333]">
+@section('content')
 
-<div class="min-h-screen md:flex">
+    <!-- PAGE HEADER -->
+    <header class="admin-page-header">
 
-    <!-- SIDEBAR -->
-    <aside class="w-full bg-[#333333] p-7 text-white md:w-64">
-
-        <h1 class="text-3xl font-bold">
-            Elite <span class="text-[#F6B7C8]">Styles</span>
-        </h1>
-
-        <p class="mt-2 text-xs tracking-widest text-gray-400">
-            ADMIN PANEL
-        </p>
-
-        <nav class="mt-10 space-y-2">
-
-            <a href="{{ route('admin.dashboard') }}"
-               class="block rounded-lg px-4 py-3 hover:bg-white/10">
-                Dashboard
-            </a>
+        <div>
 
             <a href="{{ route('admin.products.index') }}"
-               class="block rounded-lg bg-[#F6B7C8] px-4 py-3 font-semibold text-[#333333]">
-                Products
-            </a>
-
-        </nav>
-
-    </aside>
-
-    <!-- MAIN CONTENT -->
-    <main class="flex-1 p-6 md:p-10">
-
-        <div class="mb-8">
-            <a href="{{ route('admin.products.index') }}"
-               class="text-sm text-gray-500 hover:text-pink-500">
+               class="admin-back-link">
                 ← Back to Products
             </a>
 
-            <h2 class="mt-4 text-3xl font-bold">
-                Add New Product
+            <p class="dashboard-eyebrow">
+                CATALOG MANAGEMENT
+            </p>
+
+            <h2 class="admin-page-title">
+                Add Product
             </h2>
 
-            <p class="mt-2 text-sm text-gray-500">
-                Add a clothing item to your Elite Styles collection.
+            <p class="admin-page-description">
+                Add a new clothing item to your Elite Styles collection.
             </p>
+
         </div>
 
-        <form action="{{ route('admin.products.store') }}"
-              method="POST"
-              enctype="multipart/form-data"
-              class="max-w-4xl space-y-6">
+    </header>
 
-            @csrf
+    <!-- VALIDATION ERRORS -->
+    @if ($errors->any())
 
-            <!-- PRODUCT INFORMATION -->
-            <section class="rounded-xl border border-pink-100 bg-white p-6 shadow-sm">
+        <div class="admin-alert-error" role="alert">
 
-                <h3 class="mb-6 text-lg font-semibold">
+            <strong>Please check the following:</strong>
+
+            <ul>
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+
+        </div>
+
+    @endif
+
+    <!-- PRODUCT FORM -->
+    <form action="{{ route('admin.products.store') }}"
+          method="POST"
+          enctype="multipart/form-data"
+          class="admin-form">
+
+        @csrf
+
+        <!-- PRODUCT INFORMATION -->
+        <section class="admin-panel admin-form-panel">
+
+            <div class="admin-panel-header">
+
+                <h3 class="admin-panel-title">
                     Product Information
                 </h3>
 
-                <div class="space-y-5">
+                <p class="admin-panel-description">
+                    Enter the basic details of your product.
+                </p>
 
-                    <div>
-                        <label class="mb-2 block text-sm font-medium">
+            </div>
+
+            <div class="admin-form-content">
+
+                <div class="admin-form-grid">
+
+                    <!-- PRODUCT NAME -->
+                    <div class="admin-field admin-field-full">
+
+                        <label for="name" class="admin-label">
                             Product Name
                         </label>
 
                         <input type="text"
+                               id="name"
                                name="name"
                                value="{{ old('name') }}"
+                               maxlength="255"
                                required
                                placeholder="e.g. Ribbed Crop Top"
-                               class="w-full rounded-lg border-gray-300 focus:border-pink-300 focus:ring-pink-300">
+                               class="admin-input">
+
                     </div>
 
-                    <div>
-                        <label class="mb-2 block text-sm font-medium">
+                    <!-- CATEGORY -->
+                    <div class="admin-field">
+
+                        <label for="category_id" class="admin-label">
                             Category
                         </label>
 
-                        <select name="category_id"
+                        <select id="category_id"
+                                name="category_id"
                                 required
-                                class="w-full rounded-lg border-gray-300 focus:border-pink-300 focus:ring-pink-300">
+                                class="admin-input">
 
-                            <option value="">Select Category</option>
+                            <option value="">
+                                Select Category
+                            </option>
 
                             @foreach ($categories as $category)
+
                                 <option value="{{ $category->id }}"
                                     @selected(old('category_id') == $category->id)>
+
                                     {{ $category->name }}
+
                                 </option>
+
                             @endforeach
 
                         </select>
+
                     </div>
 
-                    <div>
-                        <label class="mb-2 block text-sm font-medium">
-                            Description
-                        </label>
+                    <!-- PRICE -->
+                    <div class="admin-field">
 
-                        <textarea name="description"
-                                  rows="4"
-                                  placeholder="Describe the product..."
-                                  class="w-full rounded-lg border-gray-300 focus:border-pink-300 focus:ring-pink-300">{{ old('description') }}</textarea>
-                    </div>
-
-                    <div>
-                        <label class="mb-2 block text-sm font-medium">
+                        <label for="price" class="admin-label">
                             Price (₱)
                         </label>
 
                         <input type="number"
+                               id="price"
                                name="price"
                                value="{{ old('price') }}"
                                step="0.01"
                                min="0"
                                required
-                               placeholder="99.00"
-                               class="w-full rounded-lg border-gray-300 focus:border-pink-300 focus:ring-pink-300">
+                               placeholder="0.00"
+                               class="admin-input">
+
                     </div>
 
-                    <div>
-                        <label class="mb-2 block text-sm font-medium">
+                    <!-- DESCRIPTION -->
+                    <div class="admin-field admin-field-full">
+
+                        <label for="description" class="admin-label">
+                            Description
+                        </label>
+
+                        <textarea id="description"
+                                  name="description"
+                                  rows="4"
+                                  placeholder="Describe the product..."
+                                  class="admin-input">{{ old('description') }}</textarea>
+
+                    </div>
+
+                    <!-- PRODUCT IMAGE -->
+                    <div class="admin-field admin-field-full">
+
+                        <label for="image" class="admin-label">
                             Product Image
                         </label>
 
-                        <input type="file"
-                               name="image"
-                               accept="image/*"
-                               class="w-full rounded-lg border border-gray-300 p-3 text-sm">
+                        <div class="admin-upload">
+
+                            <input type="file"
+                                   id="image"
+                                   name="image"
+                                   accept=".jpg,.jpeg,.png,.webp">
+
+                            <p class="admin-field-help">
+                                JPG, JPEG, PNG or WEBP.
+                                Maximum file size: 2 MB.
+                            </p>
+
+                        </div>
+
                     </div>
 
                 </div>
 
-            </section>
-
-            
-<!-- PRODUCT VARIATIONS -->
-<section class="rounded-xl border border-pink-100 bg-white p-6 shadow-sm">
-
-    <h3 class="mb-2 text-lg font-semibold">
-        Product Variations
-    </h3>
-
-    <p class="mb-5 text-sm text-gray-500">
-        Add different sizes, colors, and stock quantities.
-    </p>
-
-    <div id="variation-container" class="space-y-4">
-
-        <!-- FIRST VARIATION -->
-        <div class="variation-row grid gap-4 rounded-lg bg-[#FFF9FB] p-4 md:grid-cols-3">
-
-            <div>
-                <label class="mb-2 block text-sm font-medium">Size</label>
-                <input type="text"
-                       name="variations[0][size]"
-                       required
-                       placeholder="Small"
-                       class="w-full rounded-lg border-gray-300">
-          
-<div>
-    <label class="mb-2 block text-sm font-medium">Color Name</label>
-
-    <input type="text"
-           name="variations[0][color]"
-           required
-           placeholder="Baby Pink"
-           class="w-full rounded-lg border-gray-300">
-</div>
-
-<div>
-    <label class="mb-2 block text-sm font-medium">Color Shade</label>
-
-    <div class="flex items-center gap-3">
-        <input type="color"
-               name="variations[0][color_code]"
-               value="#F4C2D0"
-               required
-               class="h-11 w-16 cursor-pointer rounded-lg border border-gray-300 p-1">
-
-        <span class="text-sm text-gray-500">
-            Select the actual shade
-        </span>
-    </div>
-</div>
-
-
-            <div>
-                <label class="mb-2 block text-sm font-medium">Stock Quantity</label>
-                <input type="number"
-                       name="variations[0][stock_quantity]"
-                       required
-                       min="0"
-                       placeholder="10"
-                       class="w-full rounded-lg border-gray-300">
             </div>
+
+        </section>
+
+        <!-- PRODUCT VARIATIONS -->
+        <section class="admin-panel admin-form-panel">
+
+            <div class="admin-panel-header">
+
+                <h3 class="admin-panel-title">
+                    Product Variations
+                </h3>
+
+                <p class="admin-panel-description">
+                    Configure available sizes, colors and stock quantities.
+                </p>
+
+            </div>
+
+            <div class="admin-form-content">
+
+                @php
+                    $formVariations = old('variations', [
+                        [
+                            'size' => '',
+                            'color' => 'Baby Pink',
+                            'color_code' => '#F4C2D0',
+                            'stock_quantity' => '',
+                        ]
+                    ]);
+
+                    $formVariations = array_values($formVariations);
+
+                    if (empty($formVariations)) {
+                        $formVariations = [
+                            [
+                                'size' => '',
+                                'color' => 'Baby Pink',
+                                'color_code' => '#F4C2D0',
+                                'stock_quantity' => '',
+                            ]
+                        ];
+                    }
+                @endphp
+
+                <div id="variation-container"
+                     class="admin-variation-list">
+
+                    @foreach ($formVariations as $index => $variation)
+
+                        <div class="variation-row admin-variation-row">
+
+                            <!-- SIZE -->
+                            <div class="admin-field">
+
+                                <label class="admin-label">
+                                    Size
+                                </label>
+
+                                <input type="text"
+                                       name="variations[{{ $index }}][size]"
+                                       value="{{ $variation['size'] ?? '' }}"
+                                       maxlength="50"
+                                       required
+                                       placeholder="Small"
+                                       class="admin-input">
+
+                            </div>
+
+                            <!-- COLOR NAME -->
+                            <div class="admin-field">
+
+                                <label class="admin-label">
+                                    Color Name
+                                </label>
+
+                                <input type="text"
+                                       name="variations[{{ $index }}][color]"
+                                       value="{{ $variation['color'] ?? 'Baby Pink' }}"
+                                       maxlength="50"
+                                       required
+                                       placeholder="Baby Pink"
+                                       class="admin-input">
+
+                            </div>
+
+                            <!-- COLOR SHADE -->
+                            <div class="admin-field">
+
+                                <label class="admin-label">
+                                    Color Shade
+                                </label>
+
+                                <input type="color"
+                                       name="variations[{{ $index }}][color_code]"
+                                       value="{{ $variation['color_code'] ?? '#F4C2D0' }}"
+                                       required
+                                       class="admin-color-input">
+
+                            </div>
+
+                            <!-- STOCK -->
+                            <div class="admin-field">
+
+                                <label class="admin-label">
+                                    Stock Quantity
+                                </label>
+
+                                <input type="number"
+                                       name="variations[{{ $index }}][stock_quantity]"
+                                       value="{{ $variation['stock_quantity'] ?? '' }}"
+                                       min="0"
+                                       step="1"
+                                       required
+                                       placeholder="10"
+                                       class="admin-input">
+
+                            </div>
+
+                            <div class="admin-variation-footer">
+
+                                <button type="button"
+                                        class="remove-variation admin-remove-variation">
+
+                                    Remove Variation
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    @endforeach
+
+                </div>
+
+                <!-- ADD VARIATION -->
+                <button type="button"
+                        id="add-variation"
+                        class="admin-btn admin-btn-secondary admin-add-variation">
+
+                    + Add Another Variation
+
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- FORM ACTIONS -->
+        <div class="admin-form-actions">
+
+            <button type="submit"
+                    class="admin-btn admin-btn-primary">
+
+                Save Product
+
+            </button>
+
+            <a href="{{ route('admin.products.index') }}"
+               class="admin-btn admin-btn-secondary">
+
+                Cancel
+
+            </a>
 
         </div>
 
-    </div>
+    </form>
 
-    <button type="button"
-            id="add-variation"
-            class="mt-5 rounded-lg border border-pink-300 px-5 py-2 text-sm font-semibold text-pink-600 hover:bg-pink-50">
-        + Add Another Variation
-    </button>
+@endsection
 
-</section>
 
-            <!-- SAVE BUTTON -->
-            <div class="flex flex-wrap gap-3">
-
-                <button type="submit"
-                        class="rounded-lg bg-[#F6B7C8] px-6 py-3 font-semibold text-[#333333] hover:bg-[#E9A4B8]">
-                    Save Product
-                </button>
-
-                <a href="{{ route('admin.products.index') }}"
-                   class="rounded-lg border border-gray-300 px-6 py-3 text-sm hover:bg-gray-100">
-                    Cancel
-                </a>
-
-            </div>
-
-        </form>
-
-    </main>
-
-</div>
-
+@push('scripts')
 
 <script>
-    let variationIndex = 1;
 
-    document.getElementById('add-variation').addEventListener('click', function () {
+let variationIndex = {{ count($formVariations) }};
 
-        const container = document.getElementById('variation-container');
+const variationContainer =
+    document.getElementById('variation-container');
+
+
+// ADD ANOTHER VARIATION
+document.getElementById('add-variation')
+    .addEventListener('click', function () {
 
         const newRow = document.createElement('div');
 
-        newRow.className = 'variation-row grid gap-4 rounded-lg bg-[#FFF9FB] p-4 md:grid-cols-3';
+        newRow.className = 'variation-row admin-variation-row';
 
-       
-newRow.innerHTML = `
-    <div>
-        <label class="mb-2 block text-sm font-medium">Size</label>
-        <input type="text"
-               name="variations[${variationIndex}][size]"
-               required placeholder="Medium"
-               class="w-full rounded-lg border-gray-300">
-    </div>
+        newRow.innerHTML = `
 
-    <div>
-        <label class="mb-2 block text-sm font-medium">Color Name</label>
-        <input type="text"
-               name="variations[${variationIndex}][color]"
-               required placeholder="Baby Pink"
-               class="w-full rounded-lg border-gray-300">
-    </div>
+            <div class="admin-field">
 
-    <div>
-        <label class="mb-2 block text-sm font-medium">Color Shade</label>
-        <input type="color"
-               name="variations[${variationIndex}][color_code]"
-               value="#F4C2D0"
-               required
-               class="h-11 w-16 cursor-pointer rounded-lg border border-gray-300 p-1">
-    </div>
+                <label class="admin-label">
+                    Size
+                </label>
 
-    <div>
-        <label class="mb-2 block text-sm font-medium">Stock Quantity</label>
-        <input type="number"
-               name="variations[${variationIndex}][stock_quantity]"
-               required min="0" placeholder="10"
-               class="w-full rounded-lg border-gray-300">
-    </div>
+                <input type="text"
+                       name="variations[${variationIndex}][size]"
+                       maxlength="50"
+                       required
+                       placeholder="Medium"
+                       class="admin-input">
 
-    <button type="button"
-            class="remove-variation text-sm font-semibold text-red-500 hover:text-red-700 md:col-span-3">
-        Remove Variation
-    </button>
-`;
+            </div>
 
-        container.appendChild(newRow);
+            <div class="admin-field">
+
+                <label class="admin-label">
+                    Color Name
+                </label>
+
+                <input type="text"
+                       name="variations[${variationIndex}][color]"
+                       value="Baby Pink"
+                       maxlength="50"
+                       required
+                       placeholder="Baby Pink"
+                       class="admin-input">
+
+            </div>
+
+            <div class="admin-field">
+
+                <label class="admin-label">
+                    Color Shade
+                </label>
+
+                <input type="color"
+                       name="variations[${variationIndex}][color_code]"
+                       value="#F4C2D0"
+                       required
+                       class="admin-color-input">
+
+            </div>
+
+            <div class="admin-field">
+
+                <label class="admin-label">
+                    Stock Quantity
+                </label>
+
+                <input type="number"
+                       name="variations[${variationIndex}][stock_quantity]"
+                       min="0"
+                       step="1"
+                       required
+                       placeholder="10"
+                       class="admin-input">
+
+            </div>
+
+            <div class="admin-variation-footer">
+
+                <button type="button"
+                        class="remove-variation admin-remove-variation">
+
+                    Remove Variation
+
+                </button>
+
+            </div>
+
+        `;
+
+        variationContainer.appendChild(newRow);
 
         variationIndex++;
+
     });
 
-    document.getElementById('variation-container').addEventListener('click', function (event) {
 
-        if (event.target.classList.contains('remove-variation')) {
+// REMOVE VARIATION
+variationContainer.addEventListener('click', function (event) {
+
+    if (event.target.classList.contains('remove-variation')) {
+
+        const rows =
+            variationContainer.querySelectorAll('.variation-row');
+
+        if (rows.length > 1) {
+
             event.target.closest('.variation-row').remove();
+
+        } else {
+
+            alert('A product must have at least one variation.');
+
         }
 
-    });
-</script>
-</body>
-</html>
+    }
 
-</body>
-</html>
+});
+
+
+// AUTOMATIC COLOR NAME SUGGESTION
+const colorPalette = {
+    "Black": "#000000",
+    "White": "#FFFFFF",
+    "Gray": "#808080",
+    "Light Gray": "#D3D3D3",
+    "Charcoal": "#36454F",
+    "Baby Pink": "#F4C2D0",
+    "Light Pink": "#FFB6C1",
+    "Hot Pink": "#FF69B4",
+    "Dusty Rose": "#DCAE96",
+    "Red": "#FF0000",
+    "Maroon": "#800000",
+    "Burgundy": "#800020",
+    "Beige": "#F5F5DC",
+    "Cream": "#FFFDD0",
+    "Ivory": "#FFFFF0",
+    "Tan": "#D2B48C",
+    "Khaki": "#C3B091",
+    "Brown": "#795548",
+    "Chocolate": "#7B3F00",
+    "Navy Blue": "#000080",
+    "Royal Blue": "#4169E1",
+    "Sky Blue": "#87CEEB",
+    "Baby Blue": "#89CFF0",
+    "Denim Blue": "#1560BD",
+    "Green": "#008000",
+    "Sage Green": "#9CAF88",
+    "Olive Green": "#808000",
+    "Mint Green": "#98FF98",
+    "Forest Green": "#228B22",
+    "Lavender": "#E6E6FA",
+    "Purple": "#800080",
+    "Lilac": "#C8A2C8",
+    "Yellow": "#FFFF00",
+    "Mustard": "#FFDB58",
+    "Orange": "#FFA500",
+    "Peach": "#FFE5B4",
+    "Coral": "#FF7F50",
+    "Teal": "#008080"
+};
+
+
+// CONVERT HEX TO RGB
+function hexToRgb(hex) {
+
+    hex = hex.replace('#', '');
+
+    return {
+        r: parseInt(hex.substring(0, 2), 16),
+        g: parseInt(hex.substring(2, 4), 16),
+        b: parseInt(hex.substring(4, 6), 16)
+    };
+
+}
+
+
+// FIND THE CLOSEST COLOR NAME
+function getClosestColorName(hex) {
+
+    const selected = hexToRgb(hex);
+
+    let closestName = '';
+    let smallestDistance = Infinity;
+
+    for (const [name, colorHex] of Object.entries(colorPalette)) {
+
+        const color = hexToRgb(colorHex);
+
+        const distance =
+            Math.pow(selected.r - color.r, 2) +
+            Math.pow(selected.g - color.g, 2) +
+            Math.pow(selected.b - color.b, 2);
+
+        if (distance < smallestDistance) {
+
+            smallestDistance = distance;
+            closestName = name;
+
+        }
+
+    }
+
+    return closestName;
+
+}
+
+
+// AUTOMATICALLY UPDATE COLOR NAME
+variationContainer.addEventListener('input', function (event) {
+
+    if (event.target.matches('input[type="color"]')) {
+
+        const row = event.target.closest('.variation-row');
+
+        const colorNameInput = row.querySelector(
+            'input[name$="[color]"]'
+        );
+
+        if (colorNameInput) {
+
+            colorNameInput.value =
+                getClosestColorName(event.target.value);
+
+        }
+
+    }
+
+});
+
+</script>
+
+@endpush

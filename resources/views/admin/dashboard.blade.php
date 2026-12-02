@@ -1,203 +1,188 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+@extends('layouts.admin')
 
-    <title>Elite Styles | Admin Dashboard</title>
+@section('title', 'Dashboard')
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+@section('content')
 
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap"
-          rel="stylesheet">
+    <!-- PAGE HEADER -->
+    <div class="dashboard-header">
 
-    <style>
-        body {
-            font-family: 'DM Sans', sans-serif;
-            background: #FFF9FB;
-            color: #333333;
-        }
+        <div>
+            <p class="dashboard-eyebrow">STORE OVERVIEW</p>
 
-        .brand-font {
-            font-family: 'Playfair Display', serif;
-        }
-    </style>
-</head>
+            <h2 class="admin-page-title">
+                Dashboard
+            </h2>
 
-<body>
-
-<div class="min-h-screen md:flex">
-
-    <!-- SIDEBAR -->
-    <aside class="w-full bg-[#333333] p-7 text-white md:w-64">
-
-        <h1 class="text-3xl font-bold">
-    Elite <span class="text-[#F6B7C8]">Styles</span>
-       </h1>
-
-        <p class="mt-2 text-xs tracking-widest text-[#C6B2A0]">
-            ADMIN PANEL
-        </p>
-
-        <div class="my-8 border-t border-white/20"></div>
-
-        
-<nav class="space-y-2">
-
-    <!-- Dashboard -->
-    <a href="{{ route('admin.dashboard') }}"
-       class="block rounded-lg bg-[#F6B7C8] px-4 py-3 font-semibold text-[#333333]">
-        Dashboard
-    </a>
-
-    <!-- Products -->
-    <a href="{{ route('admin.products.index') }}"
-       class="block rounded-lg px-4 py-3 hover:bg-white/10">
-        Products
-    </a>
-
-    <!-- Upcoming Features -->
-    <span class="block px-4 py-3 text-gray-400">
-        Inventory
-    </span>
-
-    <span class="block px-4 py-3 text-gray-400">
-        Orders
-    </span>
-
-    <span class="block px-4 py-3 text-gray-400">
-        Customers
-    </span>
-
-    <span class="block px-4 py-3 text-gray-400">
-        Sales Reports
-    </span>
-
-</nav>
-
-        <form method="POST"
-              action="{{ route('logout') }}"
-              class="mt-12">
-            @csrf
-
-            <button type="submit"
-                    class="w-full rounded-lg border border-white/30 px-4 py-3 text-left hover:bg-white/10">
-                Logout
-            </button>
-        </form>
-
-    </aside>
-
-    <!-- MAIN DASHBOARD -->
-    <main class="flex-1 p-6 md:p-10">
-
-        <!-- HEADER -->
-        <div class="mb-10 flex flex-wrap items-center justify-between gap-4">
-
-            <div>
-                <h2 class="brand-font text-3xl">
-                    Dashboard Overview
-                </h2>
-
-                <p class="mt-2 text-sm text-gray-500">
-                    Welcome back, {{ auth()->user()->name }}!
-                </p>
-            </div>
-
-            <div class="rounded-full bg-white px-5 py-3 text-sm shadow-sm">
-                Administrator
-            </div>
-
+            <p class="admin-page-description">
+                Welcome back, {{ auth()->user()->name }}!
+                Here's an overview of your store.
+            </p>
         </div>
 
-        <!-- STATISTICS -->
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-
-            <div class="rounded-xl bg-white p-6 shadow-sm">
-                <p class="text-sm text-gray-500">
-                    Total Products
-                </p>
-                <h3 class="mt-3 text-3xl font-semibold">0</h3>
-                <p class="mt-2 text-xs text-gray-400">
-                    Available products
-                </p>
-            </div>
-
-            <div class="rounded-xl bg-white p-6 shadow-sm">
-                <p class="text-sm text-gray-500">
-                    Total Orders
-                </p>
-                <h3 class="mt-3 text-3xl font-semibold">0</h3>
-                <p class="mt-2 text-xs text-gray-400">
-                    Customer orders
-                </p>
-            </div>
-
-            <div class="rounded-xl bg-white p-6 shadow-sm">
-                <p class="text-sm text-gray-500">
-                    Total Customers
-                </p>
-                <h3 class="mt-3 text-3xl font-semibold">0</h3>
-                <p class="mt-2 text-xs text-gray-400">
-                    Placeholder statistic
-                </p>
-            </div>
-
-            <div class="rounded-xl bg-white p-6 shadow-sm">
-                <p class="text-sm text-gray-500">
-                    Total Sales
-                </p>
-                <h3 class="mt-3 text-3xl font-semibold">
-                    ₱0.00
-                </h3>
-                <p class="mt-2 text-xs text-gray-400">
-                    Completed sales
-                </p>
-            </div>
-
+        <div class="dashboard-admin-label">
+            Administrator
         </div>
 
-        <!-- RECENT ORDERS -->
-        <div class="mt-10 rounded-xl bg-white p-6 shadow-sm">
+    </div>
 
-            <h3 class="brand-font mb-6 text-xl">
-                Recent Orders
+    <!-- STATISTICS -->
+    <div class="dashboard-stats">
+
+        <!-- TOTAL PRODUCTS -->
+        <div class="dashboard-stat lavender-card">
+
+            <div class="stat-icon">
+                <svg viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="1.7"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3"/>
+                    <path d="M8 3a4 4 0 0 0 8 0"/>
+                </svg>
+            </div>
+
+            <p class="stat-label">Total Products</p>
+
+            <h3 class="stat-value">
+                {{ \App\Models\Product::count() }}
             </h3>
 
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[500px] text-left text-sm">
-
-                    <thead class="border-b bg-[#F9F6F1]">
-                        <tr>
-                            <th class="p-4">Order ID</th>
-                            <th class="p-4">Customer</th>
-                            <th class="p-4">Total</th>
-                            <th class="p-4">Status</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        <tr>
-                            <td colspan="4"
-                                class="p-10 text-center text-gray-400">
-                                No orders yet.
-                            </td>
-                        </tr>
-                    </tbody>
-
-                </table>
-            </div>
+            <p class="stat-description">
+                Registered products
+            </p>
 
         </div>
 
-        <p class="mt-10 text-center text-xs text-gray-400">
-            Elite Styles © {{ date('Y') }} — Admin Management System
+        <!-- TOTAL ORDERS -->
+        <div class="dashboard-stat yellow-card">
+
+            <div class="stat-icon">
+                <svg viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="1.7"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 8h14l1 13H4L5 8Z"/>
+                    <path d="M9 9V6a3 3 0 0 1 6 0v3"/>
+                </svg>
+            </div>
+
+            <p class="stat-label">Total Orders</p>
+
+            <h3 class="stat-value">—</h3>
+
+            <p class="stat-description">
+                Module coming soon
+            </p>
+
+        </div>
+
+        <!-- TOTAL CUSTOMERS -->
+        <div class="dashboard-stat sage-card">
+
+            <div class="stat-icon">
+                <svg viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="1.7"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M2 21v-3a7 7 0 0 1 14 0v3"/>
+                    <path d="M17 4a4 4 0 0 1 0 8M18 15a5 5 0 0 1 4 5"/>
+                </svg>
+            </div>
+
+            <p class="stat-label">Total Customers</p>
+
+            <h3 class="stat-value">—</h3>
+
+            <p class="stat-description">
+                Module coming soon
+            </p>
+
+        </div>
+
+        <!-- TOTAL SALES -->
+        <div class="dashboard-stat coral-card">
+
+            <div class="stat-icon">
+                <svg viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="1.7"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="5" width="18" height="14" rx="2"/>
+                    <path d="M3 10h18M7 15h3"/>
+                </svg>
+            </div>
+
+            <p class="stat-label">Total Sales</p>
+
+            <h3 class="stat-value">—</h3>
+
+            <p class="stat-description">
+                Module coming soon
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- QUICK ACTIONS -->
+    <section class="dashboard-panel">
+
+        <h3 class="dashboard-section-title">
+            Quick Actions
+        </h3>
+
+        <p class="dashboard-section-description">
+            Easily access your most frequently used tools.
         </p>
 
-    </main>
+        <div class="dashboard-actions">
 
-</div>
+            <a href="{{ route('admin.products.create') }}"
+               class="dashboard-action primary-action">
+                + Add Product
+            </a>
 
-</body>
-</html>
+            <a href="{{ route('admin.products.index') }}"
+               class="dashboard-action secondary-action">
+                Manage Products
+            </a>
+
+            <a href="{{ route('admin.inventory.index') }}"
+               class="dashboard-action secondary-action">
+                Manage Inventory
+            </a>
+
+        </div>
+
+    </section>
+
+    <!-- RECENT ORDERS -->
+    <section class="dashboard-panel">
+
+        <h3 class="dashboard-section-title">
+            Recent Orders
+        </h3>
+
+        <p class="dashboard-section-description">
+            Monitor your latest customer orders.
+        </p>
+
+        <div class="dashboard-empty-state">
+
+            <svg viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="1.4"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 8h14l1 13H4L5 8Z"/>
+                <path d="M9 9V6a3 3 0 0 1 6 0v3"/>
+            </svg>
+
+            <h4>Orders module coming soon</h4>
+
+            <p>
+                Customer orders will appear here once
+                the checkout system is implemented.
+            </p>
+
+        </div>
+
+    </section>
+
+@endsection
