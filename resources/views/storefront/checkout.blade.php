@@ -55,8 +55,7 @@
                             <input type="text"
                                    id="customer_name"
                                    name="customer_name"
-                                   value="{{ old('customer_name', auth()->user()->name) }}"
-                                   autocomplete="name"
+value="{{ old('customer_name', $savedAddress?->recipient_name ?? auth()->user()->name) }}"                                   autocomplete="name"
                                    required>
                         </div>
 
@@ -78,8 +77,7 @@
                                    id="phone"
                                    name="phone"
                                    placeholder="09XXXXXXXXX"
-                                   value="{{ old('phone') }}"
-                                   autocomplete="tel"
+value="{{ old('phone', $savedAddress?->phone) }}"                                   autocomplete="tel"
                                    maxlength="30"
                                    required>
                         </div>
@@ -95,9 +93,17 @@
                         <span class="checkout-step">02</span>
 
                         <div>
-                            <h2>Shipping Address</h2>
-                            <p>Where should we deliver your order?</p>
-                        </div>
+<h2>Shipping Address</h2>
+
+<p>Where should we deliver your order?</p>
+
+@if ($savedAddress)
+
+    <span class="checkout-saved-address-badge">
+        Default shipping address loaded
+    </span>
+
+@endif                        </div>
 
                     </div>
 
@@ -113,8 +119,7 @@
                                    id="address"
                                    name="address"
                                    placeholder="House number, street, building"
-                                   value="{{ old('address') }}"
-                                   required>
+value="{{ old('address', $savedAddress?->address) }}"                                   required>
 
                         </div>
 
@@ -125,8 +130,7 @@
                             <input type="text"
                                    id="barangay"
                                    name="barangay"
-                                   value="{{ old('barangay') }}"
-                                   required>
+value="{{ old('barangay', $savedAddress?->barangay) }}"                                   required>
 
                         </div>
 
@@ -139,8 +143,7 @@
                             <input type="text"
                                    id="city"
                                    name="city"
-                                   value="{{ old('city') }}"
-                                   required>
+value="{{ old('city', $savedAddress?->city) }}"                                   required>
 
                         </div>
 
@@ -151,8 +154,7 @@
                             <input type="text"
                                    id="province"
                                    name="province"
-                                   value="{{ old('province') }}"
-                                   required>
+value="{{ old('province', $savedAddress?->province) }}"                                   required>
 
                         </div>
 
@@ -165,26 +167,56 @@
                             <input type="text"
                                    id="postal_code"
                                    name="postal_code"
-                                   value="{{ old('postal_code') }}"
-                                   maxlength="10"
+value="{{ old('postal_code', $savedAddress?->postal_code) }}"                                   maxlength="10"
                                    required>
 
                         </div>
 
-                        <div class="checkout-field checkout-full">
+<div class="checkout-field checkout-full">
 
-                            <label for="notes">
-                                Delivery Notes (Optional)
-                            </label>
+    <label for="notes">
+        Delivery Notes (Optional)
+    </label>
 
-                            <textarea id="notes"
-                                      name="notes"
-                                      rows="3"
-                                      maxlength="1000"
-                                      placeholder="Landmark or special delivery instructions">{{ old('notes') }}</textarea>
+    <textarea id="notes"
+              name="notes"
+              rows="3"
+              maxlength="1000"
+              placeholder="Landmark or special delivery instructions">{{ old('notes') }}</textarea>
 
-                        </div>
+</div>
 
+<!-- SAVE DEFAULT SHIPPING ADDRESS -->
+<div class="checkout-field checkout-full">
+
+    <div class="checkout-save-address">
+
+        <label for="save_address"
+               class="checkout-save-label">
+
+            <input type="checkbox"
+                   id="save_address"
+                   name="save_address"
+                   value="1"
+                   @checked(old('save_address', false))>
+
+            <span>
+
+                <strong>
+                    Save this address as my default shipping address
+                </strong>
+
+                <small>
+                    Use this address automatically for future orders.
+                </small>
+
+            </span>
+
+        </label>
+
+    </div>
+
+</div>
                     </div>
 
                 </div>

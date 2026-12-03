@@ -69,6 +69,23 @@
 
                     </a>
 
+                    <a href="#shipping-address"
+                       class="customer-profile-nav-link">
+
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.7">
+
+                            <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/>
+                            <circle cx="12" cy="10" r="3"/>
+
+                        </svg>
+
+                        Shipping Address
+
+                    </a>
+
                     <a href="{{ route('orders.index') }}"
                        class="customer-profile-nav-link">
 
@@ -153,7 +170,7 @@
             <!-- PROFILE CONTENT -->
             <div class="customer-profile-main">
 
-                <!-- PROFILE INFORMATION -->
+                <!-- PERSONAL INFORMATION -->
                 <div class="customer-profile-panel">
 
                     <div class="customer-profile-panel-header">
@@ -183,13 +200,45 @@
                 </div>
 
 
+                <!-- DEFAULT SHIPPING ADDRESS -->
+                <div class="customer-profile-panel"
+                     id="shipping-address">
+
+                    <div class="customer-profile-panel-header">
+
+                        <span class="customer-profile-step">
+                            02
+                        </span>
+
+                        <div>
+
+                            <h2>Shipping Address</h2>
+
+                            <p>
+                                Manage your default shipping address
+                                for a faster checkout experience.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="customer-profile-panel-body">
+
+                        @include('profile.partials.update-shipping-address-form')
+
+                    </div>
+
+                </div>
+
+
                 <!-- UPDATE PASSWORD -->
                 <div class="customer-profile-panel">
 
                     <div class="customer-profile-panel-header">
 
                         <span class="customer-profile-step">
-                            02
+                            03
                         </span>
 
                         <div>
@@ -213,13 +262,13 @@
                 </div>
 
 
-                <!-- ACCOUNT DELETION -->
+                <!-- ACCOUNT MANAGEMENT -->
                 <div class="customer-profile-panel">
 
                     <div class="customer-profile-panel-header">
 
                         <span class="customer-profile-step customer-profile-danger-step">
-                            03
+                            04
                         </span>
 
                         <div>

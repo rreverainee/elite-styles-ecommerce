@@ -76,21 +76,234 @@
 </div>
 
 @endif
+<!-- PRODUCT SEARCH AND FILTERS -->
+<section class="admin-panel inventory-filter-panel">
+
+    <div class="admin-panel-header">
+
+        <h3 class="admin-panel-title">
+            Filter Products
+        </h3>
+
+        <p class="admin-panel-description">
+            Search and filter products in your clothing collection.
+        </p>
+
+    </div>
+
+    <form method="GET"
+          action="{{ route('admin.products.index') }}"
+          class="inventory-filter-form">
+
+        <div class="product-filter-grid">
+
+            <!-- SEARCH -->
+            <div class="admin-field product-search-field">
+
+                <label for="search" class="admin-label">
+                    Search Products
+                </label>
+
+                <div class="inventory-search-wrapper">
+
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.7">
+
+                        <circle cx="11" cy="11" r="7"/>
+                        <path d="m20 20-4-4"/>
+
+                    </svg>
+
+                    <input type="search"
+                           id="search"
+                           name="search"
+                           class="admin-input inventory-search-input"
+                           value="{{ request('search') }}"
+                           placeholder="Search by product name..."
+                           maxlength="255">
+
+                </div>
+
+            </div>
+
+            <!-- CATEGORY -->
+            <div class="admin-field">
+
+                <label for="category" class="admin-label">
+                    Category
+                </label>
+
+                <select name="category"
+                        id="category"
+                        class="admin-input">
+
+                    <option value="">
+                        All Categories
+                    </option>
+
+                    @foreach ($categories as $category)
+
+                        <option value="{{ $category->id }}"
+                            @selected((string) request('category') === (string) $category->id)>
+
+                            {{ $category->name }}
+
+                        </option>
+
+                    @endforeach
+
+                </select>
+
+            </div>
+
+            <!-- STATUS -->
+            <div class="admin-field">
+
+                <label for="status" class="admin-label">
+                    Status
+                </label>
+
+                <select name="status"
+                        id="status"
+                        class="admin-input">
+
+                    <option value="">
+                        All Statuses
+                    </option>
+
+                    <option value="active"
+                        @selected(request('status') === 'active')>
+                        Active
+                    </option>
+
+                    <option value="inactive"
+                        @selected(request('status') === 'inactive')>
+                        Inactive
+                    </option>
+
+                </select>
+
+            </div>
+
+            <!-- SORT -->
+            <div class="admin-field">
+
+                <label for="sort" class="admin-label">
+                    Sort By
+                </label>
+
+                <select name="sort"
+                        id="sort"
+                        class="admin-input">
+
+                    <option value="newest"
+                        @selected(request('sort', 'newest') === 'newest')>
+                        Newest First
+                    </option>
+
+                    <option value="oldest"
+                        @selected(request('sort') === 'oldest')>
+                        Oldest First
+                    </option>
+
+                    <option value="name_asc"
+                        @selected(request('sort') === 'name_asc')>
+                        Name: A–Z
+                    </option>
+
+                    <option value="name_desc"
+                        @selected(request('sort') === 'name_desc')>
+                        Name: Z–A
+                    </option>
+
+                    <option value="price_asc"
+                        @selected(request('sort') === 'price_asc')>
+                        Price: Low to High
+                    </option>
+
+                    <option value="price_desc"
+                        @selected(request('sort') === 'price_desc')>
+                        Price: High to Low
+                    </option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <div class="inventory-filter-actions">
+
+            <button type="submit"
+                    class="admin-btn admin-btn-primary">
+
+                Apply Filters
+
+            </button>
+
+            <a href="{{ route('admin.products.index') }}"
+               class="admin-btn admin-btn-secondary">
+
+                Reset Filters
+
+            </a>
+
+        </div>
+
+    </form>
+
+    <div class="inventory-filter-result">
+
+        <span>
+            Showing
+            <strong>{{ $products->total() }}</strong>
+            of
+            <strong>{{ $totalProducts }}</strong>
+            products
+        </span>
+
+        @if (request()->filled('search'))
+
+            <span>
+                Search results for:
+                <strong>{{ request('search') }}</strong>
+            </span>
+
+        @endif
+
+    </div>
+
+</section>
 
 <!-- PRODUCT TABLE -->
 <section class="admin-panel">
 
     <div class="admin-panel-header">
 
-        <h3 class="admin-panel-title">
-            All Products
-        </h3>
+<h3 class="admin-panel-title">
 
-        <p class="admin-panel-description">
-            {{ $products->total() }} registered products
-            in your collection.
-        </p>
+    @if (request()->filled('search') ||
+         request()->filled('category') ||
+         request()->filled('status'))
 
+        Matching Products
+
+    @else
+
+        All Products
+
+    @endif
+
+</h3>
+
+<p class="admin-panel-description">
+
+    {{ $products->total() }} products found
+    in your collection.
+
+</p>
     </div>
 
     <div class="admin-table-wrapper">
@@ -300,14 +513,46 @@
 
                 <tr>
 
-                    <td colspan="8"
-                        class="admin-empty-state">
+<td colspan="8" class="admin-empty-state">
 
-                        No products found.
-                        Start by adding your first product!
+    @if (request()->filled('search') ||
+         request()->filled('category') ||
+         request()->filled('status'))
 
-                    </td>
+        <h3>No matching products found.</h3>
 
+        <p>
+            Try a different search term
+            or reset your filters.
+        </p>
+
+        <a href="{{ route('admin.products.index') }}"
+           class="admin-btn admin-btn-secondary"
+           style="margin-top: 15px;">
+
+            Reset Filters
+
+        </a>
+
+    @else
+
+        <h3>No products found.</h3>
+
+        <p>
+            Start by adding your first product!
+        </p>
+
+        <a href="{{ route('admin.products.create') }}"
+           class="admin-btn admin-btn-primary"
+           style="margin-top: 15px;">
+
+            Add Product
+
+        </a>
+
+    @endif
+
+</td>
                 </tr>
 
                 @endforelse

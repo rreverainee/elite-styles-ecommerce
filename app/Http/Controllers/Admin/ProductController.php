@@ -23,16 +23,82 @@ class ProductController extends Controller
         'shipped',
     ];
 
-    // DISPLAY ALL PRODUCTS
-    public function index()
-    {
-        $products = Product::with(['category', 'variations'])
-            ->latest()
-            ->paginate(10);
+// DISPLAY, SEARCH AND FILTER PRODUCTS
+public function index(Request $request)
+{
+    $filters = $request->validate([
+        'search' => 'nullable|string|max:255',
+        'category' => 'nullable|integer|exists:categories,id',
+        'status' => 'nullable|in:active,inactive',
+        'sort' => 'nullable|in:newest,oldest,name_asc,name_desc,price_asc,price_desc',
+    ]);
 
-        return view('admin.products.index', compact('products'));
+    $query = Product::with(['category', 'variations']);
+
+    // SEARCH BY PRODUCT NAME
+    $search = trim($filters['search'] ?? '');
+
+    if ($search !== '') {
+        $query->where('name', 'like', '%' . $search . '%');
     }
 
+    // FILTER BY CATEGORY
+    if (!empty($filters['category'])) {
+        $query->where('category_id', $filters['category']);
+    }
+
+    // FILTER BY PRODUCT STATUS
+    if (($filters['status'] ?? '') === 'active') {
+        $query->where('is_active', true);
+    }
+
+    if (($filters['status'] ?? '') === 'inactive') {
+        $query->where('is_active', false);
+    }
+
+    // SORT PRODUCTS
+    switch ($filters['sort'] ?? 'newest') {
+
+        case 'oldest':
+            $query->oldest();
+            break;
+
+        case 'name_asc':
+            $query->orderBy('name', 'asc');
+            break;
+
+        case 'name_desc':
+            $query->orderBy('name', 'desc');
+            break;
+
+        case 'price_asc':
+            $query->orderBy('price', 'asc');
+            break;
+
+        case 'price_desc':
+            $query->orderBy('price', 'desc');
+            break;
+
+        default:
+            $query->latest();
+            break;
+    }
+
+    $products = $query
+        ->orderBy('id', 'desc')
+        ->paginate(10)
+        ->withQueryString();
+
+    $categories = Category::orderBy('name')->get();
+
+    $totalProducts = Product::count();
+
+    return view('admin.products.index', compact(
+        'products',
+        'categories',
+        'totalProducts'
+    ));
+}
     // SHOW ADD PRODUCT FORM
     public function create()
     {

@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductVariation;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -29,6 +30,7 @@ class CheckoutController extends Controller
         }
 
         foreach ($cart->items as $item) {
+
             $variation = $item->variation;
             $product = $variation?->product;
 
@@ -55,11 +57,17 @@ class CheckoutController extends Controller
         $shippingFee = 0;
         $total = $subtotal + $shippingFee;
 
+        // RETRIEVE CUSTOMER'S DEFAULT ADDRESS
+        $savedAddress = $request->user()
+            ->defaultAddress()
+            ->first();
+
         return view('storefront.checkout', compact(
             'cartItems',
             'subtotal',
             'shippingFee',
-            'total'
+            'total',
+            'savedAddress'
         ));
     }
 
@@ -76,16 +84,22 @@ class CheckoutController extends Controller
             'postal_code' => 'required|string|max:10',
             'notes' => 'nullable|string|max:1000',
             'payment_method' => 'required|in:cod',
+
+            // OPTIONAL SAVE ADDRESS
+            'save_address' => 'nullable|boolean',
         ]);
 
-        $order = DB::transaction(function () use ($request, $validated) {
+        $order = DB::transaction(function () use (
+            $request,
+            $validated
+        ) {
 
-            User::whereKey($request->user()->id)
+            $user = User::whereKey($request->user()->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
             $cart = Cart::with('items')
-                ->where('user_id', $request->user()->id)
+                ->where('user_id', $user->id)
                 ->first();
 
             if (!$cart || $cart->items->isEmpty()) {
@@ -144,45 +158,65 @@ class CheckoutController extends Controller
                     ]);
                 }
 
-                $priceCents = (int) round($product->price * 100);
-                $itemSubtotalCents = $priceCents * $item->quantity;
+                $priceCents = (int) round(
+                    $product->price * 100
+                );
+
+                $itemSubtotalCents =
+                    $priceCents * $item->quantity;
 
                 $subtotalCents += $itemSubtotalCents;
 
                 $orderItems[] = [
                     'product_id' => $product->id,
+
                     'product_variation_id' => $variation->id,
+
                     'product_name' => $product->name,
+
                     'product_image' => $product->image,
+
                     'size' => $variation->size,
+
                     'color' => $variation->color,
+
                     'color_code' => $variation->color_code,
+
                     'price' => $priceCents / 100,
+
                     'quantity' => $item->quantity,
+
                     'subtotal' => $itemSubtotalCents / 100,
                 ];
             }
 
             $shippingFeeCents = 0;
 
-            $order = Order::create(array_merge($validated, [
-                'user_id' => $request->user()->id,
+            // CREATE ORDER WITH SHIPPING ADDRESS SNAPSHOT
+            $order = Order::create(array_merge(
+                Arr::except($validated, ['save_address']),
+                [
+                    'user_id' => $user->id,
 
-                'order_number' => 'ES-' .
-                    now()->format('Ymd') . '-' .
-                    strtoupper(Str::random(12)),
+                    'order_number' => 'ES-' .
+                        now()->format('Ymd') . '-' .
+                        strtoupper(Str::random(12)),
 
-                'subtotal' => $subtotalCents / 100,
-                'shipping_fee' => $shippingFeeCents / 100,
+                    'subtotal' => $subtotalCents / 100,
 
-                'total_amount' => (
-                    $subtotalCents + $shippingFeeCents
-                ) / 100,
+                    'shipping_fee' => $shippingFeeCents / 100,
 
-                'payment_status' => 'unpaid',
-                'status' => 'pending',
-            ]));
+                    'total_amount' => (
+                        $subtotalCents + $shippingFeeCents
+                    ) / 100,
 
+                    'payment_status' => 'unpaid',
+
+                    'status' => 'pending',
+                ]
+            ));
+
+            // CREATE ORDER ITEMS AND DEDUCT STOCK
             foreach ($orderItems as $orderItem) {
 
                 $order->items()->create($orderItem);
@@ -195,6 +229,31 @@ class CheckoutController extends Controller
                 );
             }
 
+            // SAVE DEFAULT SHIPPING ADDRESS IF SELECTED
+            if ($request->boolean('save_address')) {
+
+                $user->defaultAddress()->updateOrCreate(
+                    [],
+                    [
+                        'recipient_name' =>
+                            $validated['customer_name'],
+
+                        'phone' => $validated['phone'],
+
+                        'address' => $validated['address'],
+
+                        'barangay' => $validated['barangay'],
+
+                        'city' => $validated['city'],
+
+                        'province' => $validated['province'],
+
+                        'postal_code' => $validated['postal_code'],
+                    ]
+                );
+            }
+
+            // CLEAR SHOPPING BAG
             $cart->items()->delete();
 
             return $order;
@@ -207,13 +266,18 @@ class CheckoutController extends Controller
         );
     }
 
-    public function success(Request $request, string $orderNumber)
-    {
+    public function success(
+        Request $request,
+        string $orderNumber
+    ) {
         $order = Order::with('items')
             ->where('user_id', $request->user()->id)
             ->where('order_number', $orderNumber)
             ->firstOrFail();
 
-        return view('storefront.order-success', compact('order'));
+        return view(
+            'storefront.order-success',
+            compact('order')
+        );
     }
 }

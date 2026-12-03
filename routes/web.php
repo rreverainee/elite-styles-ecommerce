@@ -52,6 +52,15 @@ Route::middleware('auth')->group(function () {
 
     Route::patch('/profile', [ProfileController::class, 'update'])
         ->name('profile.update');
+        Route::patch('/profile/address', [
+    ProfileController::class,
+    'updateAddress'
+])->name('profile.address.update');
+
+Route::delete('/profile/address', [
+    ProfileController::class,
+    'destroyAddress'
+])->name('profile.address.destroy');
 
    // Route::delete('/profile', [ProfileController::class, 'destroy'])
     //    ->name('profile.destroy');
